@@ -14,7 +14,7 @@
 # rebuilds the harness on the wrong architecture. The install then fails in ways
 # that look like bugs in tumika. The multi-arch index digest resolves correctly
 # on every host.
-FROM debian@sha256:34cd9e9fd437c0a095ec39cb2e73422c9f30821b0d0848ed74fd0d43bae4d958
+FROM debian@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV container=podman
