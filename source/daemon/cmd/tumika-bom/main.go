@@ -186,21 +186,21 @@ func publish(o options, doc bomgen.Document) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(body), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(body), 0o755); err != nil { // #nosec G301 -- the published site, world-readable by design
 		return fmt.Errorf("%s: %w", doc.Path, err)
 	}
-	if err := os.WriteFile(body, doc.Bytes, 0o644); err != nil {
+	if err := os.WriteFile(body, doc.Bytes, 0o644); err != nil { // #nosec G306 -- a published document, holds no secret
 		return fmt.Errorf("%s: %w", doc.Path, err)
 	}
-	if err := os.WriteFile(body+signatureSuffix, signature, 0o644); err != nil {
+	if err := os.WriteFile(body+signatureSuffix, signature, 0o644); err != nil { // #nosec G306 -- a published signature, holds no secret
 		return fmt.Errorf("%s%s: %w", doc.Path, signatureSuffix, err)
 	}
 
-	writtenBody, err := os.ReadFile(body)
+	writtenBody, err := os.ReadFile(body) // #nosec G304 -- the path this function just wrote
 	if err != nil {
 		return fmt.Errorf("%s: %w", doc.Path, err)
 	}
-	writtenSignature, err := os.ReadFile(body + signatureSuffix)
+	writtenSignature, err := os.ReadFile(body + signatureSuffix) // #nosec G304 -- the path this function just wrote
 	if err != nil {
 		return fmt.Errorf("%s%s: %w", doc.Path, signatureSuffix, err)
 	}

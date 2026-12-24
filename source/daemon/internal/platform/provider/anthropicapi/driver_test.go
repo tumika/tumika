@@ -45,7 +45,7 @@ func TestValidateSecret(t *testing.T) {
 	}{
 		"a well-formed key":         {domain.AuthAPIKey, testKey, false},
 		"empty":                     {domain.AuthAPIKey, "", true},
-		"wrong prefix":              {domain.AuthAPIKey, "api-key-12345678901234567890", true},
+		"wrong prefix":              {domain.AuthAPIKey, "api-key-12345678901234567890", true}, // gitleaks:allow -- a made-up value
 		"too short":                 {domain.AuthAPIKey, "sk-ant-x", true},
 		"leading whitespace":        {domain.AuthAPIKey, " " + testKey, true},
 		"trailing newline":          {domain.AuthAPIKey, testKey + "\n", true},
