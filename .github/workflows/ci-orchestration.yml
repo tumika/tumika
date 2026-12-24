@@ -12,7 +12,7 @@
 # this one a few at a time, so the two coexist for a long while. Two workflows
 # sharing a display name make the Actions list ambiguous and every check read
 # as "CI / …" from one of two places. The `gt ` prefix matches the reusable
-# workflows this calls — gt attest, gt bulwark, gt sync.
+# workflows this calls — gt attest, gt lydite, gt sync.
 name: gt CI
 
 on:
@@ -24,25 +24,19 @@ on:
   # On the default branch an already-validated tree skips every stage.
   push:
     branches: [main]
-  # Unconditional, and load-bearing. A queued pull request reports its required
-  # check from this event and no other, so a repository whose orchestrator lacks
-  # it would sit in the queue forever waiting on a check nothing can report —
-  # and the governance stage that would have said so is inside that same check.
-  #
-  # Rendered even where there is no queue — most repositories cannot have one,
-  # since GitHub offers them only on organization-owned public repositories —
-  # so the file is ready before the rule that needs it. `gt repo settings apply`
-  # withholds the queue rule until this trigger is on the default branch, which
-  # is what makes that ordering a guarantee rather than a habit. An unused
-  # trigger costs nothing.
+  # gt applies no merge queue — branch protection holds every pull request to
+  # its base by requiring it to be up to date, and `gt repo settings apply`
+  # removes a merge_queue rule from the ruleset it owns. The trigger is
+  # rendered anyway so a queue somebody adds between applies still gets its
+  # required check reported for each entry, rather than waiting on a check
+  # nothing runs. With no queue on the branch it never fires.
   merge_group:
   workflow_dispatch:
 
-# Superseded pushes to the same PR are cancelled; runs on the default branch and
-# in a merge queue are not. Cancelling a PR run costs nothing — a newer commit
-# is about to be validated anyway — whereas cancelling a default-branch run
-# discards the attestation it was about to record, and cancelling a queued
-# merge would drop it from the queue.
+# Superseded pushes to the same PR are cancelled; every other run is not.
+# Cancelling a PR run costs nothing — a newer commit is about to be validated
+# anyway — whereas cancelling a default-branch run discards the attestation it
+# was about to record.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -54,7 +48,7 @@ jobs:
   # Reports whether this exact tree already passed the gate, so a push that
   # merely squashed an already-validated PR does not run everything again.
   attest:
-    uses: pedromvgomes/gt/.github/workflows/reusable-attest.yml@v1
+    uses: pedromvgomes/gt/.github/workflows/reusable-attest.yml@v5
     # A called workflow may only narrow these. Granting less than
     # reusable-attest declares fails the run at parse time, before any job
     # starts — so ci-gate never reports and every PR blocks.
@@ -155,7 +149,7 @@ jobs:
   conventional-commits:
     needs: [attest]
     if: needs.attest.outputs.validated != 'true'
-    uses: pedromvgomes/gt/.github/workflows/reusable-conventional-commits.yml@v1
+    uses: pedromvgomes/gt/.github/workflows/reusable-conventional-commits.yml@v5
     permissions:
       contents: read
       pull-requests: read
@@ -163,42 +157,53 @@ jobs:
   governance:
     needs: [attest]
     if: needs.attest.outputs.validated != 'true'
-    uses: pedromvgomes/gt/.github/workflows/reusable-governance.yml@v1
+    uses: pedromvgomes/gt/.github/workflows/reusable-governance.yml@v5
 
-  bulwark:
-    needs: [attest, test]
-    # `!cancelled()` because a job whose needs were skipped is skipped too, and
-    # ci-gate counts skipped as a pass. Without it a preflight that skips tests
-    # would silently disable the security gate while the required check stayed
-    # green. bulwark still runs *after* tests, to consume their coverage.
-    if: "!cancelled() && needs.attest.outputs.validated != 'true'"
-    uses: pedromvgomes/gt/.github/workflows/reusable-bulwark.yml@v1
-    # Named explicitly, NOT `inherit`. GitHub documents inherit as working for
-    # "reusable workflows in the same organization or enterprise", and gt lives
-    # under a different owner than most repositories that call it — so an
-    # organization secret never arrived, bulwark skipped its Codecov upload and
-    # quietly fell back to token-less semgrep. Nothing failed; coverage history
-    # just stopped being recorded.
-    #
-    # Naming them makes this workflow resolve each value in its own context and
-    # pass it in, which works across owners. An unset secret resolves to the
-    # empty string, which bulwark already treats as "not configured", so a
-    # repository using neither is unaffected.
-    #
-    # This also answers semgrep's secrets-inherit rule properly rather than
-    # suppressing it: nothing is inherited here now.
-    secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-      SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+  lydite:
+    needs: [attest]
+    # No skip guard, unlike the stages above: this job is the only publisher
+    # of the required lydite/referral status, and a skipped job publishes
+    # nothing. On a merge_group run reusable-attest.yml walks the queue ref
+    # back to the queued PRs' heads, so `validated` can be true on a commit no
+    # earlier run ever reported lydite/referral under — skipping on that
+    # stalls the entry on a check nothing can report. `!cancelled()` alone:
+    # still runs when a dependency fails, since a real referral verdict on a
+    # failing tree is more useful than none.
+    if: "!cancelled()"
+    uses: pedromvgomes/gt/.github/workflows/reusable-lydite.yml@v5
+    permissions:
+      contents: read
+      statuses: write
+      id-token: write
+      pull-requests: write
+
+  # Records the coverage baseline the pull-request gate compares against.
+  # Without it the gate has nothing to measure a PR's coverage against. Gated
+  # on coverage, not only on lydite being enabled: a repo with nothing lydite
+  # can measure has no gate this would feed, and would otherwise hold
+  # contents: write to record a baseline for a comparison that never runs.
+  lydite-baseline:
+    # attest, not lydite: a referral verdict on the merged tree has no bearing
+    # on what the baseline should say, and gating the record on it would leave
+    # the default branch without one exactly when a referral is outstanding.
+    needs: [attest]
+    # `push:` above is filtered to the default branch, and no other trigger of
+    # this workflow reports as a push — so this is "on the default branch, and
+    # only there" without a second condition on github.ref to keep in step.
+    if: github.event_name == 'push'
+    uses: pedromvgomes/gt/.github/workflows/reusable-lydite-baseline.yml@v5
+    # Deliberately absent from ci-gate's needs. A push to the default
+    # branch has nothing left to merge, so the gate there is informational; a
+    # baseline that failed to record is worth a red job, not a red gate on a
+    # commit already on main.
     permissions:
       contents: write
-      pull-requests: write
 
   # The single required check. `if: always()` so it still reports when a stage
   # was skipped, and a skipped stage passes — that is the point of preflight.
   ci-gate:
     name: ci-gate
-    needs: [attest, preflight, build, test, end2end, conventional-commits, governance, bulwark]
+    needs: [attest, preflight, build, test, end2end, conventional-commits, governance, lydite]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
