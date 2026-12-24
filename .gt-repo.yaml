@@ -42,6 +42,8 @@ dependabot_auto_merge:
 gt_bot_app:
   client_id: Iv23liDpSHJ19WScANhT
   id: 4937364
+lydite:
+  exempt_dependency_bumps: false
 pipeline:
   cd:
     enabled: false
