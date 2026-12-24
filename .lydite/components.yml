@@ -11,6 +11,9 @@ components:
   - name: desktop-tauri
     dir: source/desktop/src-tauri
     runner: cargo-nextest
+    # tauri links GTK and WebKit on Linux, and lydite's runner has neither.
+    setup:
+      - sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev
 
   # The shell under scripts/ and deploy/ is declared so that no source file sits
   # outside every component. lydite has no runner for shell.
