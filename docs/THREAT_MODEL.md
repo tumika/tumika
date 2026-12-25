@@ -121,6 +121,7 @@ rebinding, and no CORS header is ever set.
 | An edge daemon runs builds nobody reviewed and can move to an older version | that is what the channel is for (ADRs 0007 and 0009) | the operator chose `edge`; the default is `stable` |
 | The app's updater accepts a plain-HTTP endpoint | the app hands the updater its decision over loopback (ADR 0011) | the endpoint is the app's own `127.0.0.1` address and the archive's signature is still checked |
 | Dependabot's patch and minor updates merge without a person reading them | the waiting period gives a bad release time to be found | the waiting period and passing checks stay, and a major update needs a person |
+| Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
 
 ## Out of scope
 
