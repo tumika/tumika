@@ -1,0 +1,17 @@
+{
+  "daemon": {
+    "covered": 3379,
+    "total": 3956,
+    "producer": "go 1.26.12"
+  },
+  "desktop-tauri": {
+    "covered": 1117,
+    "total": 1460,
+    "producer": "cargo-llvm-cov 0.9.4, rust 1.98.1-x86_64-unknown-linux-gnu"
+  },
+  "desktop-web": {
+    "covered": 45,
+    "total": 50,
+    "producer": "vitest 5.1.2, @vitest/coverage-v8 5.1.2"
+  }
+}
