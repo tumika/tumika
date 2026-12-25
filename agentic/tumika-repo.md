@@ -59,6 +59,7 @@ Each file holds the detail for one area and carries facts not restated here. **R
 - `agentic/references/containers-and-ci.md` — the two images and the no-cgo enforcement; read before editing `deploy/` or a workflow.
 - `agentic/references/self-update.md` — the update's two halves and the four orderings that carry its safety; read before touching `UpdateService` or `platform/release`.
 - `agentic/references/releasing.md` — the tag-driven release and the draft promote gate; read before changing goreleaser config or the release workflow.
+- `docs/THREAT_MODEL.md`, `docs/ARCHITECTURE.md` and `DESIGN.md` — what is trusted, the module boundaries and the tray app's design; read the one that covers your change.
 
 ## Conventions
 
