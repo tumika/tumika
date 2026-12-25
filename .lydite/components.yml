@@ -11,3 +11,13 @@ components:
   - name: desktop-tauri
     dir: source/desktop/src-tauri
     runner: cargo-nextest
+
+  # The shell under scripts/ and deploy/ is declared so that no source file sits
+  # outside every component. lydite has no runner for shell.
+  - name: scripts
+    dir: scripts
+    lang: shell
+
+  - name: deploy
+    dir: deploy
+    lang: shell

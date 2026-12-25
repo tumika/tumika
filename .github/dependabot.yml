@@ -58,6 +58,10 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 25
+    # gt pins the actions in these workflows itself and ships bumps in its
+    # releases, so a Dependabot bump here would only be drift.
+    exclude-paths:
+      - ".github/workflows/dependabot-auto-merge.yml"
 
   - package-ecosystem: "gomod"
     directory: "/"
