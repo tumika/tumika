@@ -33,7 +33,7 @@ const DefaultBaseURL = "https://downloads.claude.ai/claude-code-releases"
 // Verified by hand against the real signature for 2.1.233: the detached
 // signature's issuer fingerprint is this value, and the key carries the UID
 // "Anthropic Claude Code Release Signing <security@anthropic.com>".
-const SigningKeyFingerprint = "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE"
+const SigningKeyFingerprint = "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE" // gitleaks:allow -- a public key's fingerprint
 
 // signingKey is Anthropic's release signing key, embedded rather than fetched.
 //

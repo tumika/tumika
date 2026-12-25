@@ -128,7 +128,7 @@ func (p Paths) MkdirAll() error {
 		}
 
 		if perm := info.Mode().Perm(); perm&0o077 != 0 {
-			if err := os.Chmod(dir, dirPerm); err != nil {
+			if err := os.Chmod(dir, dirPerm); err != nil { // #nosec G302 -- a directory needs its execute bit; 0700 is owner-only
 				return fmt.Errorf("%s is group- or world-accessible (%#o) and could not be tightened to %#o: %w",
 					dir, perm, dirPerm, err)
 			}
